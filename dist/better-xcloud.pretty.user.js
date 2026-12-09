@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Better xCloud
 // @namespace    https://github.com/redphx
-// @version      6.7.14
+// @version      6.7.15
 // @description  Improve Xbox Cloud Gaming (xCloud) experience
 // @author       redphx
 // @license      MIT
@@ -195,7 +195,7 @@ class UserAgent {
   });
  }
 }
-var SCRIPT_VERSION = "6.7.14", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
+var SCRIPT_VERSION = "6.7.15", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
 UserAgent.init();
 var userAgent = window.navigator.userAgent.toLowerCase(), isTv = userAgent.includes("smart-tv") || userAgent.includes("smarttv") || /\baft.*\b/.test(userAgent), isVr = window.navigator.userAgent.includes("VR") && window.navigator.userAgent.includes("OculusBrowser"), browserHasTouchSupport = "ontouchstart" in window || navigator.maxTouchPoints > 0, userAgentHasTouchSupport = !isTv && !isVr && browserHasTouchSupport, STATES = {
  supportedRegion: !0,
@@ -9193,8 +9193,8 @@ class XcloudInterceptor {
  }
  static async handle(request, init) {
   let url = typeof request === "string" ? request : request.url;
-  if (url.endsWith("/v2/login/user")) return XcloudInterceptor.handleLogin(request, init);
-  else if (url.endsWith("/sessions/cloud/play")) return XcloudInterceptor.handlePlay(request, init);
+  if (url.includes("/v2/login/user")) return XcloudInterceptor.handleLogin(request, init);
+  else if (url.includes("/sessions/cloud/play")) return XcloudInterceptor.handlePlay(request, init);
   else if (url.includes("xboxlive.com") && url.includes("/waittime/")) return XcloudInterceptor.handleWaitTime(request, init);
   else if (url.endsWith("/configuration")) return XcloudInterceptor.handleConfiguration(request, init);
   else if (url && url.endsWith("/ice") && url.includes("/sessions/") && request.method === "GET") return patchIceCandidates(request);
@@ -10366,49 +10366,27 @@ function handleDeepLink() {
  });
  observer.observe(document.documentElement, { subtree: !0, childList: !0 });
 }
-function isPlayPreviewUrl(value) {
- try {
-  return new URL(value, window.location.href).hostname === "play.xbox.com";
- } catch {
-  return !1;
- }
+function isPlayXboxHost() {
+ return window.location.hostname === "play.xbox.com";
 }
-function blockPreviewNavigation() {
- let assign = Location.prototype.assign, replace = Location.prototype.replace;
- Location.prototype.assign = function(url) {
-  if (isPlayPreviewUrl(String(url))) {
-   console.warn("[Better xCloud] Blocked jump to play.xbox.com");
-   return;
-  }
-  return assign.call(this, url);
- }, Location.prototype.replace = function(url) {
-  if (isPlayPreviewUrl(String(url))) {
-   console.warn("[Better xCloud] Blocked jump to play.xbox.com");
-   return;
-  }
-  return replace.call(this, url);
- };
- let open = window.open;
- window.open = function(url, target, features) {
-  if (url && isPlayPreviewUrl(String(url))) return console.warn("[Better xCloud] Blocked jump to play.xbox.com"), null;
-  return open.call(window, url, target, features);
- }, document.addEventListener("click", (event) => {
-  let target = event.target;
-  if (!(target instanceof Element)) return;
-  let link = target.closest("a");
-  if (!link || !isPlayPreviewUrl(link.href)) return;
-  event.preventDefault(), event.stopPropagation();
- }, !0);
+function mountPlayXboxControls() {
+ if (!isPlayXboxHost() || document.getElementById("bx-play-controls")) return;
+ let settings = createButton({
+  label: t("better-xcloud"),
+  style: 16 | 32 | 64,
+  onClick: () => SettingsDialog.getInstance().show()
+ }), remote = createButton({
+  label: t("remote-play"),
+  style: 8 | 64,
+  onClick: () => RemotePlayManager.getInstance()?.togglePopup()
+ }), bar = document.createElement("div");
+ if (bar.id = "bx-play-controls", bar.style.cssText = "position:fixed;top:12px;right:16px;z-index:2147483646;display:flex;gap:8px;align-items:center;", !getGlobalPref("block.features").includes("remote-play")) bar.append(remote);
+ bar.append(settings), document.documentElement.append(bar), BxEventBus.Script.on("xcloud.server", ({ status }) => {
+  if (status !== "ready") return;
+  let label = settings.querySelector("span");
+  if (label) label.textContent = getPreferredServerRegion(!0) || t("better-xcloud");
+ });
 }
-function leavePlayPreview() {
- let host = window.location.hostname;
- if (host === "play.xbox.com") {
-  if (!window.location.pathname.startsWith("/migration")) window.location.replace("https://play.xbox.com/migration/clear?=returnUrl=https://www.xbox.com/play");
-  throw Error("[Better xCloud] Leaving the play.xbox.com preview");
- }
- if (host === "www.xbox.com" || host === "xbox.com") blockPreviewNavigation();
-}
-leavePlayPreview();
 SettingsManager.getInstance();
 if (window.location.pathname.includes("/auth/msa")) {
  let nativePushState = window.history.pushState;
@@ -10437,7 +10415,8 @@ if (BX_FLAGS.SafariWorkaround && document.readyState !== "loading") {
   class: "bx-reload-overlay"
  }, CE("div", !1, CE("p", !1, t("load-failed-message")), $secondaryAction))), document.documentElement.appendChild($fragment), isSafari && window.location.reload(!0), Error("[Better xCloud] Executing workaround for Safari");
 }
-if (!window.location.pathname.match(/^\/[a-zA-Z]{2}-[a-zA-Z]{2}\/play/)) throw Error("[Better xCloud] Not xCloud page");
+var onPlayXbox = isPlayXboxHost();
+if (!onPlayXbox && !window.location.pathname.match(/^\/[a-zA-Z]{2}-[a-zA-Z]{2}\/play/)) throw Error("[Better xCloud] Not xCloud page");
 window.addEventListener("load", (e) => {
  window.setTimeout(() => {
   if (document.body.classList.contains("legacyBackground")) window.stop(), window.location.reload(!0);
@@ -10546,7 +10525,9 @@ function main() {
   BX_FLAGS.ForceNativeMkbTitles.push(...customList);
  }
  if (StreamSettings.setup(), patchRtcPeerConnection(), patchRtcCodecs(), interceptHttpRequests(), patchVideoApi(), patchCanvasContext(), AppInterface && patchPointerLockApi(), getGlobalPref("audio.volume.booster.enabled") && patchAudioContext(), getGlobalPref("block.tracking")) patchMeControl(), disableAdobeAudienceManager();
- if (addCss(), StreamStatsCollector.setupEvents(), StreamBadges.setupEvents(), StreamStats.setupEvents(), WebGPUPlayer.prepare(), STATES.userAgent.capabilities.touch && TouchController.updateCustomList(), DeviceVibrationManager.getInstance(), BX_FLAGS.CheckForUpdate && checkForUpdate(), Patcher.init(), disablePwa(), getGlobalPref("touchController.mode") === "all") TouchController.setup();
+ if (addCss(), StreamStatsCollector.setupEvents(), StreamBadges.setupEvents(), StreamStats.setupEvents(), WebGPUPlayer.prepare(), STATES.userAgent.capabilities.touch && TouchController.updateCustomList(), DeviceVibrationManager.getInstance(), BX_FLAGS.CheckForUpdate && checkForUpdate(), onPlayXbox) mountPlayXboxControls(), document.addEventListener("DOMContentLoaded", mountPlayXboxControls, { once: !0 });
+ else Patcher.init();
+ if (disablePwa(), getGlobalPref("touchController.mode") === "all") TouchController.setup();
  if (AppInterface && (getGlobalPref("mkb.enabled") || getGlobalPref("nativeMkb.mode") === "on")) STATES.pointerServerPort = AppInterface.startPointerServer() || 9269, BxLogger.info("startPointerServer", "Port", STATES.pointerServerPort.toString());
  if (getGlobalPref("ui.gameCard.waitTime.show") && GameTile.setup(), EmulatedMkbHandler.setupEvents(), getGlobalPref("ui.controllerStatus.show")) window.addEventListener("gamepadconnected", (e) => showGamepadToast(e.gamepad)), window.addEventListener("gamepaddisconnected", (e) => showGamepadToast(e.gamepad));
 }

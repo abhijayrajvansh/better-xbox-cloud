@@ -49,9 +49,7 @@ import { StreamUiHandler } from "./modules/stream/stream-ui";
 import { TrueAchievements } from "./utils/true-achievements";
 import { localRedirect } from "./modules/ui/ui";
 import { handleDeepLink } from "./utils/deep-link";
-import { leavePlayPreview } from "./utils/preview-opt-out";
-
-leavePlayPreview();
+import { isPlayXboxHost, mountPlayXboxControls } from "./utils/preview-opt-out";
 
 SettingsManager.getInstance();
 
@@ -152,8 +150,9 @@ if (isFullVersion() && BX_FLAGS.SafariWorkaround && document.readyState !== 'loa
     throw new Error('[Better xCloud] Executing workaround for Safari');
 }
 
-// Make sure it only run on /play
-if (!window.location.pathname.match(/^\/[a-zA-Z]{2}-[a-zA-Z]{2}\/play/)) {
+// Legacy xbox.com/play, or the new play.xbox.com app in the screenshot.
+const onPlayXbox = isPlayXboxHost();
+if (!onPlayXbox && !window.location.pathname.match(/^\/[a-zA-Z]{2}-[a-zA-Z]{2}\/play/)) {
     throw new Error('[Better xCloud] Not xCloud page');
 }
 
@@ -461,7 +460,13 @@ function main() {
         // Check for Update
         BX_FLAGS.CheckForUpdate && checkForUpdate();
 
-        Patcher.init();
+        // The new app is not the old webpack client. Patching Function.bind there breaks it.
+        if (onPlayXbox) {
+            mountPlayXboxControls();
+            document.addEventListener('DOMContentLoaded', mountPlayXboxControls, { once: true });
+        } else {
+            Patcher.init();
+        }
         disablePwa();
 
         if (getGlobalPref(GlobalPref.TOUCH_CONTROLLER_MODE) === TouchControllerMode.ALL) {

@@ -263,9 +263,9 @@ export class XcloudInterceptor {
         let url = (typeof request === 'string') ? request : (request as Request).url;
 
         // Server list
-        if (url.endsWith('/v2/login/user')) {
+        if (url.includes('/v2/login/user')) {
             return XcloudInterceptor.handleLogin(request, init);
-        } else if (url.endsWith('/sessions/cloud/play')) {  // Get session
+        } else if (url.includes('/sessions/cloud/play')) {  // Get session
             return XcloudInterceptor.handlePlay(request, init);
         } else if (url.includes('xboxlive.com') && url.includes('/waittime/')) {
             return XcloudInterceptor.handleWaitTime(request, init);
