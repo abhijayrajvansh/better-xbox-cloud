@@ -49,7 +49,11 @@ import { StreamUiHandler } from "./modules/stream/stream-ui";
 import { TrueAchievements } from "./utils/true-achievements";
 import { localRedirect } from "./modules/ui/ui";
 import { handleDeepLink } from "./utils/deep-link";
-import { isPlayXboxHost, mountPlayXboxControls } from "./utils/preview-opt-out";
+import { isPlayXboxHost, mountPlayXboxControls, redirectPlayXboxToLegacy } from "./utils/preview-opt-out";
+
+if (redirectPlayXboxToLegacy()) {
+    throw new Error('[Better xCloud] Opening xbox.com/en-IN/play');
+}
 
 SettingsManager.getInstance();
 
@@ -150,7 +154,7 @@ if (isFullVersion() && BX_FLAGS.SafariWorkaround && document.readyState !== 'loa
     throw new Error('[Better xCloud] Executing workaround for Safari');
 }
 
-// Legacy xbox.com/play, or the new play.xbox.com app in the screenshot.
+// Legacy xbox.com/play, or play.xbox.com when the redirect just bounced back.
 const onPlayXbox = isPlayXboxHost();
 if (!onPlayXbox && !window.location.pathname.match(/^\/[a-zA-Z]{2}-[a-zA-Z]{2}\/play/)) {
     throw new Error('[Better xCloud] Not xCloud page');

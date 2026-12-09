@@ -10366,8 +10366,52 @@ function handleDeepLink() {
  });
  observer.observe(document.documentElement, { subtree: !0, childList: !0 });
 }
+var PLAY_HOST = "play.xbox.com", LEGACY_PLAY_PAGE = "https://www.xbox.com/en-IN/play", OPT_OUT_URL = "https://play.xbox.com/migration/clear?=returnUrl=" + LEGACY_PLAY_PAGE;
 function isPlayXboxHost() {
- return window.location.hostname === "play.xbox.com";
+ return window.location.hostname === PLAY_HOST;
+}
+function isPlayPreviewUrl(value) {
+ try {
+  return new URL(value, window.location.href).hostname === PLAY_HOST;
+ } catch {
+  return !1;
+ }
+}
+function blockPreviewNavigation() {
+ let assign = Location.prototype.assign, replace = Location.prototype.replace;
+ Location.prototype.assign = function(url) {
+  if (isPlayPreviewUrl(String(url))) {
+   console.warn("[Better xCloud] Blocked jump to play.xbox.com");
+   return;
+  }
+  return assign.call(this, url);
+ }, Location.prototype.replace = function(url) {
+  if (isPlayPreviewUrl(String(url))) {
+   console.warn("[Better xCloud] Blocked jump to play.xbox.com");
+   return;
+  }
+  return replace.call(this, url);
+ };
+ let open = window.open;
+ window.open = function(url, target, features) {
+  if (url && isPlayPreviewUrl(String(url))) return console.warn("[Better xCloud] Blocked jump to play.xbox.com"), null;
+  return open.call(window, url, target, features);
+ }, document.addEventListener("click", (event) => {
+  let target = event.target;
+  if (!(target instanceof Element)) return;
+  let link = target.closest("a");
+  if (!link || !isPlayPreviewUrl(link.href)) return;
+  event.preventDefault(), event.stopPropagation();
+ }, !0);
+}
+function redirectPlayXboxToLegacy() {
+ let host = window.location.hostname;
+ if (host === PLAY_HOST) {
+  if (!window.location.pathname.startsWith("/migration")) window.location.replace(OPT_OUT_URL);
+  return !0;
+ }
+ if (host === "www.xbox.com" || host === "xbox.com") blockPreviewNavigation();
+ return !1;
 }
 function mountPlayXboxControls() {
  if (!isPlayXboxHost() || document.getElementById("bx-play-controls")) return;
@@ -10387,6 +10431,7 @@ function mountPlayXboxControls() {
   if (label) label.textContent = getPreferredServerRegion(!0) || t("better-xcloud");
  });
 }
+if (redirectPlayXboxToLegacy()) throw Error("[Better xCloud] Opening xbox.com/en-IN/play");
 SettingsManager.getInstance();
 if (window.location.pathname.includes("/auth/msa")) {
  let nativePushState = window.history.pushState;
