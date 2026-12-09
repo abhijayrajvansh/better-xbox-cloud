@@ -1,16 +1,18 @@
 // ==UserScript==
 // @name         Opt-out play.xbox.com
 // @namespace    https://github.com/redphx
-// @version      2026-11-07
-// @description  Redirect play.xbox.com to xbox.com/play
+// @version      2026-12-09
+// @description  Send play.xbox.com back to xbox.com/play without a redirect loop
 // @author       redphx
 // @match        https://play.xbox.com/*
+// @exclude      https://play.xbox.com/migration/*
+// @run-at       document-start
 // @grant        none
-// @updateURL    https://github.com/redphx/better-xcloud/raw/refs/heads/typescript/scripts/opt-out-play-xbox-com.user.js
-// @downloadURL  https://github.com/redphx/better-xcloud/raw/refs/heads/typescript/scripts/opt-out-play-xbox-com.user.js
 // ==/UserScript==
 
-if (window.location.hostname === 'play.xbox.com') {
-    window.stop();
-    window.location = 'https://play.xbox.com/migration/clear?=returnUrl=https://www.xbox.com/play';
+// Do not match /migration/clear and do not call window.stop().
+// That page 302s to xbox.com/play and clears the preview cookie.
+// Stopping it, or matching it, makes the tab bounce between the two sites.
+if (window.location.hostname === 'play.xbox.com' && !window.location.pathname.startsWith('/migration')) {
+    window.location.replace('https://play.xbox.com/migration/clear?=returnUrl=https://www.xbox.com/play');
 }

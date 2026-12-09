@@ -49,6 +49,9 @@ import { StreamUiHandler } from "./modules/stream/stream-ui";
 import { TrueAchievements } from "./utils/true-achievements";
 import { localRedirect } from "./modules/ui/ui";
 import { handleDeepLink } from "./utils/deep-link";
+import { leavePlayPreview } from "./utils/preview-opt-out";
+
+leavePlayPreview();
 
 SettingsManager.getInstance();
 
