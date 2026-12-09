@@ -1,17 +1,17 @@
 // ==UserScript==
 // @name         Better xCloud
 // @namespace    https://github.com/redphx
-// @version      6.7.14-beta
+// @version      6.7.14
 // @description  Improve Xbox Cloud Gaming (xCloud) experience
 // @author       redphx
 // @license      MIT
 // @match        https://www.xbox.com/*/play*
 // @match        https://www.xbox.com/*/auth/msa?*loggedIn*
+// @match        https://play.xbox.com/*
 // @exclude      https://www.xbox.com/*/xbox-game-pass/play-day-one
+// @exclude      https://play.xbox.com/migration/*
 // @run-at       document-start
 // @grant        none
-// @updateURL    https://raw.githubusercontent.com/redphx/better-xcloud/typescript/dist/better-xcloud.meta.js
-// @downloadURL  https://github.com/redphx/better-xcloud/releases/latest/download/better-xcloud.user.js
 // ==/UserScript==
 "use strict";
 class BxLogger {
@@ -195,7 +195,7 @@ class UserAgent {
   });
  }
 }
-var SCRIPT_VERSION = "6.7.14-beta", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
+var SCRIPT_VERSION = "6.7.14", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
 UserAgent.init();
 var userAgent = window.navigator.userAgent.toLowerCase(), isTv = userAgent.includes("smart-tv") || userAgent.includes("smarttv") || /\baft.*\b/.test(userAgent), isVr = window.navigator.userAgent.includes("VR") && window.navigator.userAgent.includes("OculusBrowser"), browserHasTouchSupport = "ontouchstart" in window || navigator.maxTouchPoints > 0, userAgentHasTouchSupport = !isTv && !isVr && browserHasTouchSupport, STATES = {
  supportedRegion: !0,
@@ -2108,8 +2108,8 @@ class BaseCanvasPlayer extends BaseStreamPlayer {
   $canvas.width = $video.videoWidth, $canvas.height = $video.videoHeight, this.$canvas = $canvas, $video.insertAdjacentElement("afterend", this.$canvas);
   let frameCallback;
   if ("requestVideoFrameCallback" in HTMLVideoElement.prototype) {
-   let $video2 = this.$video;
-   frameCallback = $video2.requestVideoFrameCallback.bind($video2);
+   let $video = this.$video;
+   frameCallback = $video.requestVideoFrameCallback.bind($video);
   } else frameCallback = window.requestAnimationFrame.bind(window);
   this.frameCallback = frameCallback, this.boundDrawFrame = this.drawFrame.bind(this);
  }
@@ -2445,9 +2445,7 @@ class StreamSettingsStorage extends BaseSettingsStorage {
    params: {
     steps: 10,
     exactTicks: 10,
-    customTextValue: (value) => {
-     return value = parseInt(value), value === 60 ? t("unlimited") : value + "fps";
-    }
+    customTextValue: (value) => (value = parseInt(value), value === 60 ? t("unlimited") : value + "fps")
    }
   },
   "video.processing.sharpness": {
@@ -2457,9 +2455,7 @@ class StreamSettingsStorage extends BaseSettingsStorage {
    max: 10,
    params: {
     exactTicks: 2,
-    customTextValue: (value) => {
-     return value = parseInt(value), value === 0 ? t("off") : value.toString();
-    }
+    customTextValue: (value) => (value = parseInt(value), value === 0 ? t("off") : value.toString())
    },
    suggest: {
     lowest: 0,
@@ -3375,9 +3371,7 @@ class NativeMkbHandler extends MkbHandler {
   return NativeMkbHandler.instance;
  }
  LOG_TAG = "NativeMkbHandler";
- static isAllowed = () => {
-  return STATES.browser.capabilities.emulatedNativeMkb && getGlobalPref("nativeMkb.mode") === "on";
- };
+ static isAllowed = () => STATES.browser.capabilities.emulatedNativeMkb && getGlobalPref("nativeMkb.mode") === "on";
  pointerClient;
  enabled = !1;
  mouseButtonsPressed = 0;
@@ -4081,15 +4075,15 @@ class BxNumberStepper extends HTMLInputElement {
    get() {
     return self.controlValue;
    },
-   set(value2) {
-    BxNumberStepper.setValue.call(self, value2);
+   set(value) {
+    BxNumberStepper.setValue.call(self, value);
    }
   }), Object.defineProperty(self, "disabled", {
    get() {
     return $range.disabled;
    },
-   set(value2) {
-    $btnDec.disabled = value2, $btnInc.disabled = value2, $range.disabled = value2;
+   set(value) {
+    $btnDec.disabled = value, $btnInc.disabled = value, $range.disabled = value;
    }
   }), self;
  }
@@ -4114,8 +4108,8 @@ class BxNumberStepper extends HTMLInputElement {
   BxNumberStepper.clearIntervalId.call(this);
   let $btn = e.target.closest("button");
   if (!$btn) return;
-  this.isHolding = !0, e.preventDefault(), this.intervalId = window.setInterval((e2) => {
-   BxNumberStepper.buttonPressed.call(this, e2, $btn);
+  this.isHolding = !0, e.preventDefault(), this.intervalId = window.setInterval((e) => {
+   BxNumberStepper.buttonPressed.call(this, e, $btn);
   }, 200), window.addEventListener("pointerup", this.onPointerUp, { once: !0 }), window.addEventListener("pointercancel", this.onPointerUp, { once: !0 });
  }
  static onPointerUp(e) {
@@ -4296,7 +4290,7 @@ class BxSelectElement extends HTMLSelectElement {
     $option && ($option.selected = e.target.checked), BxEvent.dispatch($select, "input");
    });
   else $content = CE("div", !1, self.$label = CE("label", { for: $select.id + "_checkbox" }, ""), self.$indicators);
-  return $select.addEventListener("input", BxSelectElement.render.bind(self)), new MutationObserver((mutationList, observer2) => {
+  return $select.addEventListener("input", BxSelectElement.render.bind(self)), new MutationObserver((mutationList, observer) => {
    mutationList.forEach((mutation) => {
     if (mutation.type === "childList" || mutation.type === "attributes") self.visibleIndex = $select.selectedIndex, self.optionsList = Array.from($select.querySelectorAll("option")), BxSelectElement.resetIndicators.call(self), BxSelectElement.render.call(self);
    });
@@ -4372,10 +4366,10 @@ class BxSelectElement extends HTMLSelectElement {
   let disableButtons = optionsList.length <= 1;
   $btnPrev?.classList.toggle("bx-gone", disableButtons), $btnNext?.classList.toggle("bx-gone", disableButtons);
   for (let i = 0;i < optionsList.length; i++) {
-   let $option2 = optionsList[i], $indicator = indicatorsList[i];
-   if (!$option2 || !$indicator) continue;
-   if (clearDataSet($indicator), $option2.selected) $indicator.dataset.selected = "true";
-   if ($option2.index === this.visibleIndex) $indicator.dataset.highlighted = "true";
+   let $option = optionsList[i], $indicator = indicatorsList[i];
+   if (!$option || !$indicator) continue;
+   if (clearDataSet($indicator), $option.selected) $indicator.dataset.selected = "true";
+   if ($option.index === this.visibleIndex) $indicator.dataset.highlighted = "true";
   }
  }
  static normalizeIndex(index) {
@@ -5123,7 +5117,7 @@ class TouchController {
   });
  }
 }
-var controller_customization_default = "var shareButtonPressed=currentGamepad.buttons[17]?.pressed,shareButtonHandled=!1,xCloudGamepad=$xCloudGamepadVar$;if(currentGamepad.id in window.BX_STREAM_SETTINGS.controllers){let controller=window.BX_STREAM_SETTINGS.controllers[currentGamepad.id];if(controller?.customization){let{mapping,ranges}=controller.customization,pressedButtons={},releasedButtons={},isModified=!1;if(ranges.LeftTrigger){let[from,to]=ranges.LeftTrigger;xCloudGamepad.LeftTrigger=xCloudGamepad.LeftTrigger>to?1:xCloudGamepad.LeftTrigger,xCloudGamepad.LeftTrigger=xCloudGamepad.LeftTrigger<from?0:xCloudGamepad.LeftTrigger}if(ranges.RightTrigger){let[from,to]=ranges.RightTrigger;xCloudGamepad.RightTrigger=xCloudGamepad.RightTrigger>to?1:xCloudGamepad.RightTrigger,xCloudGamepad.RightTrigger=xCloudGamepad.RightTrigger<from?0:xCloudGamepad.RightTrigger}if(ranges.LeftThumb){let[from,to]=ranges.LeftThumb,xAxis=xCloudGamepad.LeftThumbXAxis,yAxis=xCloudGamepad.LeftThumbYAxis,range=Math.abs(Math.sqrt(xAxis*xAxis+yAxis*yAxis)),newRange=range>to?1:range;if(newRange=newRange<from?0:newRange,newRange!==range)xCloudGamepad.LeftThumbXAxis=xAxis*(newRange/range),xCloudGamepad.LeftThumbYAxis=yAxis*(newRange/range)}if(ranges.RightThumb){let[from,to]=ranges.RightThumb,xAxis=xCloudGamepad.RightThumbXAxis,yAxis=xCloudGamepad.RightThumbYAxis,range=Math.abs(Math.sqrt(xAxis*xAxis+yAxis*yAxis)),newRange=range>to?1:range;if(newRange=newRange<from?0:newRange,newRange!==range)xCloudGamepad.RightThumbXAxis=xAxis*(newRange/range),xCloudGamepad.RightThumbYAxis=yAxis*(newRange/range)}if(shareButtonPressed&&\"Share\"in mapping){let targetButton=mapping.Share;if(typeof targetButton===\"string\")pressedButtons[targetButton]=1;shareButtonHandled=!0,delete mapping.Share}let key;for(key in mapping){let mappedKey=mapping[key];if(key===\"LeftStickAxes\"||key===\"RightStickAxes\"){let sourceX,sourceY,targetX,targetY;if(key===\"LeftStickAxes\")sourceX=\"LeftThumbXAxis\",sourceY=\"LeftThumbYAxis\",targetX=\"RightThumbXAxis\",targetY=\"RightThumbYAxis\";else sourceX=\"RightThumbXAxis\",sourceY=\"RightThumbYAxis\",targetX=\"LeftThumbXAxis\",targetY=\"LeftThumbYAxis\";if(typeof mappedKey===\"string\"){let rangeX=xCloudGamepad[sourceX],rangeY=xCloudGamepad[sourceY];if(Math.abs(Math.sqrt(rangeX*rangeX+rangeY*rangeY))>=0.1)pressedButtons[targetX]=rangeX,pressedButtons[targetY]=rangeY}releasedButtons[sourceX]=0,releasedButtons[sourceY]=0,isModified=!0}else if(typeof mappedKey===\"string\"){let pressed=!1,value=0;if(key===\"LeftTrigger\"||key===\"RightTrigger\"){let currentRange=xCloudGamepad[key];if(mappedKey===\"LeftTrigger\"||mappedKey===\"RightTrigger\")pressed=currentRange>=0.1,value=currentRange;else pressed=!0,value=currentRange>=0.9?1:0}else if(xCloudGamepad[key])pressed=!0,value=xCloudGamepad[key];if(pressed)pressedButtons[mappedKey]=value,releasedButtons[key]=0,isModified=!0}else if(mappedKey===!1)pressedButtons[key]=0,isModified=!0}isModified&&Object.assign(xCloudGamepad,releasedButtons,pressedButtons)}}if(shareButtonPressed&&!shareButtonHandled)window.dispatchEvent(new Event(BxEvent.CAPTURE_SCREENSHOT));\n";
+var controller_customization_default = "var shareButtonPressed=currentGamepad.buttons[17]?.pressed,shareButtonHandled=!1,xCloudGamepad=$xCloudGamepadVar$;if(currentGamepad.id in window.BX_STREAM_SETTINGS.controllers){let controller=window.BX_STREAM_SETTINGS.controllers[currentGamepad.id];if(controller?.customization){let{mapping,ranges}=controller.customization,pressedButtons={},releasedButtons={},isModified=!1;if(ranges.LeftTrigger){let[from,to]=ranges.LeftTrigger;xCloudGamepad.LeftTrigger=xCloudGamepad.LeftTrigger>to?1:xCloudGamepad.LeftTrigger,xCloudGamepad.LeftTrigger=xCloudGamepad.LeftTrigger<from?0:xCloudGamepad.LeftTrigger}if(ranges.RightTrigger){let[from,to]=ranges.RightTrigger;xCloudGamepad.RightTrigger=xCloudGamepad.RightTrigger>to?1:xCloudGamepad.RightTrigger,xCloudGamepad.RightTrigger=xCloudGamepad.RightTrigger<from?0:xCloudGamepad.RightTrigger}if(ranges.LeftThumb){let[from,to]=ranges.LeftThumb,{LeftThumbXAxis:xAxis,LeftThumbYAxis:yAxis}=xCloudGamepad,range=Math.abs(Math.sqrt(xAxis*xAxis+yAxis*yAxis)),newRange=range>to?1:range;if(newRange=newRange<from?0:newRange,newRange!==range)xCloudGamepad.LeftThumbXAxis=xAxis*(newRange/range),xCloudGamepad.LeftThumbYAxis=yAxis*(newRange/range)}if(ranges.RightThumb){let[from,to]=ranges.RightThumb,{RightThumbXAxis:xAxis,RightThumbYAxis:yAxis}=xCloudGamepad,range=Math.abs(Math.sqrt(xAxis*xAxis+yAxis*yAxis)),newRange=range>to?1:range;if(newRange=newRange<from?0:newRange,newRange!==range)xCloudGamepad.RightThumbXAxis=xAxis*(newRange/range),xCloudGamepad.RightThumbYAxis=yAxis*(newRange/range)}if(shareButtonPressed&&\"Share\"in mapping){let targetButton=mapping.Share;if(typeof targetButton===\"string\")pressedButtons[targetButton]=1;shareButtonHandled=!0,delete mapping.Share}let key;for(key in mapping){let mappedKey=mapping[key];if(key===\"LeftStickAxes\"||key===\"RightStickAxes\"){let sourceX,sourceY,targetX,targetY;if(key===\"LeftStickAxes\")sourceX=\"LeftThumbXAxis\",sourceY=\"LeftThumbYAxis\",targetX=\"RightThumbXAxis\",targetY=\"RightThumbYAxis\";else sourceX=\"RightThumbXAxis\",sourceY=\"RightThumbYAxis\",targetX=\"LeftThumbXAxis\",targetY=\"LeftThumbYAxis\";if(typeof mappedKey===\"string\"){let rangeX=xCloudGamepad[sourceX],rangeY=xCloudGamepad[sourceY];if(Math.abs(Math.sqrt(rangeX*rangeX+rangeY*rangeY))>=0.1)pressedButtons[targetX]=rangeX,pressedButtons[targetY]=rangeY}releasedButtons[sourceX]=0,releasedButtons[sourceY]=0,isModified=!0}else if(typeof mappedKey===\"string\"){let pressed=!1,value=0;if(key===\"LeftTrigger\"||key===\"RightTrigger\"){let currentRange=xCloudGamepad[key];if(mappedKey===\"LeftTrigger\"||mappedKey===\"RightTrigger\")pressed=currentRange>=0.1,value=currentRange;else pressed=!0,value=currentRange>=0.9?1:0}else if(xCloudGamepad[key])pressed=!0,value=xCloudGamepad[key];if(pressed)pressedButtons[mappedKey]=value,releasedButtons[key]=0,isModified=!0}else if(mappedKey===!1)pressedButtons[key]=0,isModified=!0}isModified&&Object.assign(xCloudGamepad,releasedButtons,pressedButtons)}}if(shareButtonPressed&&!shareButtonHandled)window.dispatchEvent(new Event(BxEvent.CAPTURE_SCREENSHOT));\n";
 var poll_gamepad_default = "var self=this;if(window.BX_EXPOSED.disableGamepadPolling){self.inputConfiguration.useIntervalWorkerThreadForInput&&self.intervalWorker?self.intervalWorker.scheduleTimer(50):self.pollGamepadssetTimeoutTimerID=window.setTimeout(self.pollGamepads,50);return}var currentGamepad=$gamepadVar$,btnHome=currentGamepad.buttons[16];if(btnHome){if(!self.bxHomeStates)self.bxHomeStates={};let intervalMs=0,hijack=!1;if(btnHome.pressed)if(hijack=!0,intervalMs=16,self.gamepadIsIdle.set(currentGamepad.index,!1),self.bxHomeStates[currentGamepad.index]){let lastTimestamp=self.bxHomeStates[currentGamepad.index].timestamp;if(currentGamepad.timestamp!==lastTimestamp){if(self.bxHomeStates[currentGamepad.index].timestamp=currentGamepad.timestamp,window.BX_EXPOSED.handleControllerShortcut(currentGamepad))self.bxHomeStates[currentGamepad.index].shortcutPressed+=1}}else window.BX_EXPOSED.resetControllerShortcut(currentGamepad.index),self.bxHomeStates[currentGamepad.index]={shortcutPressed:0,timestamp:currentGamepad.timestamp};else if(self.bxHomeStates[currentGamepad.index]){hijack=!0;let info=structuredClone(self.bxHomeStates[currentGamepad.index]);if(self.bxHomeStates[currentGamepad.index]=null,info.shortcutPressed===0){let fakeGamepadMappings=[{GamepadIndex:currentGamepad.index,A:0,B:0,X:0,Y:0,LeftShoulder:0,RightShoulder:0,LeftTrigger:0,RightTrigger:0,View:0,Menu:0,LeftThumb:0,RightThumb:0,DPadUp:0,DPadDown:0,DPadLeft:0,DPadRight:0,Nexus:1,LeftThumbXAxis:0,LeftThumbYAxis:0,RightThumbXAxis:0,RightThumbYAxis:0,PhysicalPhysicality:0,VirtualPhysicality:0,Dirty:!0,Virtual:!1}];intervalMs=currentGamepad.timestamp-info.timestamp>=500?500:100,self.inputSink.onGamepadInput(performance.now()-intervalMs,fakeGamepadMappings)}else intervalMs=window.BX_STREAM_SETTINGS.controllerPollingRate}if(hijack&&intervalMs){self.inputConfiguration.useIntervalWorkerThreadForInput&&self.intervalWorker?self.intervalWorker.scheduleTimer(intervalMs):self.pollGamepadssetTimeoutTimerID=setTimeout(self.pollGamepads,intervalMs);return}}\n";
 var expose_stream_session_default = 'var self=this;window.BX_EXPOSED.streamSession=self;var orgSetMicrophoneState=self.setMicrophoneState.bind(self);self.setMicrophoneState=(state)=>{orgSetMicrophoneState(state),window.BxEventBus.Stream.emit("microphone.state.changed",{state})};window.dispatchEvent(new Event(BxEvent.STREAM_SESSION_READY));var updateDimensionsStr=self.updateDimensions.toString();if(updateDimensionsStr.startsWith("function "))updateDimensionsStr=updateDimensionsStr.substring(9);var renderTargetVar=updateDimensionsStr.match(/if\\((\\w+)\\){/)[1];updateDimensionsStr=updateDimensionsStr.replaceAll(renderTargetVar+".scroll","scroll");updateDimensionsStr=updateDimensionsStr.replace(`if(${renderTargetVar}){`,`\nif (${renderTargetVar}) {\nconst scrollWidth = ${renderTargetVar}.dataset.width ? parseInt(${renderTargetVar}.dataset.width) : ${renderTargetVar}.scrollWidth;\nconst scrollHeight = ${renderTargetVar}.dataset.height ? parseInt(${renderTargetVar}.dataset.height) : ${renderTargetVar}.scrollHeight;\n`);eval(`this.updateDimensions = function ${updateDimensionsStr}`);\n';
 var game_card_icons_default = `var supportedInputIcons=$supportedInputIcons$,productId=$productId$;supportedInputIcons.shift();if(window.BX_EXPOSED.localCoOpManager.isSupported(productId))supportedInputIcons.push(window.BX_EXPOSED.createReactLocalCoOpIcon);`;
@@ -6423,9 +6417,7 @@ class ControllerCustomizationsManagerDialog extends BaseProfileManagerDialog {
    steps: 10,
    suffix: "%",
    exactTicks: 20,
-   customTextValue: (value) => {
-    return value = parseInt(value), value === 0 ? t("off") : value + "%";
-   }
+   customTextValue: (value) => (value = parseInt(value), value === 0 ? t("off") : value + "%")
   }, boundUpdatePreset)), createSettingRow(t("left-trigger-range"), this.$leftTriggerRange = BxDualNumberStepper.create("left-trigger-range", blankSettings.leftTriggerRange, params, boundUpdatePreset)), createSettingRow(t("right-trigger-range"), this.$rightTriggerRange = BxDualNumberStepper.create("right-trigger-range", blankSettings.rightTriggerRange, params, boundUpdatePreset)), createSettingRow(t("left-stick-deadzone"), this.$leftStickDeadzone = BxDualNumberStepper.create("left-stick-deadzone", blankSettings.leftStickDeadzone, params, boundUpdatePreset)), createSettingRow(t("right-stick-deadzone"), this.$rightStickDeadzone = BxDualNumberStepper.create("right-stick-deadzone", blankSettings.rightStickDeadzone, params, boundUpdatePreset)));
  }
  startDetectingButton() {
@@ -6690,7 +6682,7 @@ class SuggestionsSetting {
   else if (deviceType === "android-tv") SuggestionsSetting.addDefaultSuggestedSetting.call(this, "touchController.mode", "off");
   SuggestionsSetting.generateDefaultSuggestedSettings.call(this);
   let $suggestedSettings = CE("div", { class: "bx-suggest-wrapper" }), $select = CE("select", !1, hasRecommendedSettings && CE("option", { value: "recommended" }, t("recommended")), !hasRecommendedSettings && CE("option", { value: "highest" }, t("highest-quality")), CE("option", { value: "default" }, t("default")), CE("option", { value: "lowest" }, t("lowest-quality")));
-  $select.addEventListener("input", (e2) => {
+  $select.addEventListener("input", (e) => {
    let profile = $select.value;
    removeChildElements($suggestedSettings);
    let fragment = document.createDocumentFragment(), note;
@@ -7749,10 +7741,10 @@ class SettingsDialog extends NavigationDialog {
      this.onGlobalSettingChanged(e);
     });
    else if (pref === "userAgent.profile") $control = SettingElement.fromPref("userAgent.profile", (e) => {
-     let value = e.target.value, isCustom = value === "custom", userAgent2 = UserAgent.get(value);
+     let value = e.target.value, isCustom = value === "custom", userAgent = UserAgent.get(value);
      UserAgent.updateStorage(value);
      let $inp = $control.nextElementSibling;
-     $inp.value = userAgent2, $inp.readOnly = !isCustom, $inp.disabled = !isCustom, !e.target.disabled && this.onGlobalSettingChanged(e);
+     $inp.value = userAgent, $inp.readOnly = !isCustom, $inp.disabled = !isCustom, !e.target.disabled && this.onGlobalSettingChanged(e);
     });
    else if ($control = this.settingsManager.getElement(pref, setting.params), settingTab.group === "global") $control.addEventListener("input", this.onGlobalSettingChanged);
    if ($control instanceof HTMLSelectElement) $control = BxSelectElement.create($control);
@@ -7850,9 +7842,7 @@ class SettingsDialog extends NavigationDialog {
    class: "bx-settings-tabs-container",
    _nearby: {
     orientation: "vertical",
-    focus: () => {
-     return this.dialogManager.focus($tabs);
-    },
+    focus: () => this.dialogManager.focus($tabs),
     loop: (direction) => {
      if (direction === 1 || direction === 3) return this.focusVisibleTab(direction === 1 ? "last" : "first"), !0;
      return !1;
@@ -8287,18 +8277,18 @@ class LocalCoOpManager {
 var BxExposed = {
  getTitleInfo: () => STATES.currentStream.titleInfo,
  modifyPreloadedState: (state) => {
-  let LOG_TAG3 = "PreloadState";
+  let LOG_TAG = "PreloadState";
   try {
    state.appContext.requestInfo.userAgent = window.navigator.userAgent;
   } catch (e) {
-   BxLogger.error(LOG_TAG3, e);
+   BxLogger.error(LOG_TAG, e);
   }
   try {
    for (let exp in FeatureGates)
     state.experiments.overrideFeatureGates[exp.toLocaleLowerCase()] = FeatureGates[exp];
    BxLogger.info("state.experiments", state.experiments);
   } catch (e) {
-   BxLogger.error(LOG_TAG3, e);
+   BxLogger.error(LOG_TAG, e);
   }
   try {
    let sigls = state.xcloud.sigls;
@@ -8307,27 +8297,27 @@ var BxExposed = {
     if (siglId in sigls) {
      let allGames = sigls[siglId].data.products;
      customList = customList.filter((id) => allGames.includes(id)), sigls["9c86f07a-f3e8-45ad-82a0-a1f759597059"]?.data.products.push(...customList);
-    } else BxLogger.warning(LOG_TAG3, "Sigl not found: " + siglId);
+    } else BxLogger.warning(LOG_TAG, "Sigl not found: " + siglId);
    }
   } catch (e) {
-   BxLogger.error(LOG_TAG3, e);
+   BxLogger.error(LOG_TAG, e);
   }
   try {
    let sigls = state.xcloud.sigls;
    if (BX_FLAGS.ForceNativeMkbTitles) sigls["8fa264dd-124f-4af3-97e8-596fcdf4b486"]?.data.products.push(...BX_FLAGS.ForceNativeMkbTitles);
   } catch (e) {
-   BxLogger.error(LOG_TAG3, e);
+   BxLogger.error(LOG_TAG, e);
   }
   try {
    state.uhf.headerMode = "Off", state.uhf.footerMode = "Off";
   } catch (e) {
-   BxLogger.error(LOG_TAG3, e);
+   BxLogger.error(LOG_TAG, e);
   }
   try {
    let xCloud = state.xcloud.authentication.authStatusByStrategy.XCloud;
    if (xCloud.type === 3 && xCloud.error.type === "UnsupportedMarketError") window.stop(), window.location.href = "https://www.xbox.com/en-US/play";
   } catch (e) {
-   BxLogger.error(LOG_TAG3, e);
+   BxLogger.error(LOG_TAG, e);
   }
   return state;
  },
@@ -8405,9 +8395,7 @@ var BxExposed = {
   return reactCE("svg", { xmlns: "http://www.w3.org/2000/svg", width: "1em", height: "1em", viewBox: "0 0 32 32", "fill-rule": "evenodd", "stroke-linecap": "round", "stroke-linejoin": "round", ...attrs }, reactCE("g", null, reactCE("path", { d: "M24.272 11.165h-3.294l-3.14 3.564c-.391.391-.922.611-1.476.611a2.1 2.1 0 0 1-2.087-2.088 2.09 2.09 0 0 1 .031-.362l1.22-6.274a3.89 3.89 0 0 1 3.81-3.206h6.57c1.834 0 3.439 1.573 3.833 3.295l1.205 6.185a2.09 2.09 0 0 1 .031.362 2.1 2.1 0 0 1-2.087 2.088c-.554 0-1.085-.22-1.476-.611l-3.14-3.564", fill: "none", stroke: "#fff", "stroke-width": "2" }), reactCE("circle", { cx: "22.625", cy: "5.874", r: ".879" }), reactCE("path", { d: "M11.022 24.415H7.728l-3.14 3.564c-.391.391-.922.611-1.476.611a2.1 2.1 0 0 1-2.087-2.088 2.09 2.09 0 0 1 .031-.362l1.22-6.274a3.89 3.89 0 0 1 3.81-3.206h6.57c1.834 0 3.439 1.573 3.833 3.295l1.205 6.185a2.09 2.09 0 0 1 .031.362 2.1 2.1 0 0 1-2.087 2.088c-.554 0-1.085-.22-1.476-.611l-3.14-3.564", fill: "none", stroke: "#fff", "stroke-width": "2" }), reactCE("circle", { cx: "9.375", cy: "19.124", r: ".879" })));
  },
  hasCustomTouchControl: TouchController.hasCustomControl,
- hasCustomNativeMkb: (productId) => {
-  return BX_FLAGS.ForceNativeMkbTitles?.includes(productId);
- }
+ hasCustomNativeMkb: (productId) => BX_FLAGS.ForceNativeMkbTitles?.includes(productId)
 };
 class XhomeInterceptor {
  static consoleAddrs = {};
@@ -8804,9 +8792,7 @@ class RemotePlayManager {
     Authorization: `Bearer ${this.XHOME_TOKEN}`
    }
   };
-  this.regions.sort((a, b) => {
-   return a.isDefault ? -1 : 0;
-  });
+  this.regions.sort((a, b) => a.isDefault ? -1 : 0);
   for (let region of this.regions)
    try {
     let request = new Request(`${region.baseUri}/v6/servers/home?mr=50`, options), json = await (await fetch(request)).json();
@@ -9245,14 +9231,12 @@ function updateIceCandidates(candidates, options) {
    let firstIp = a.ip, secondIp = b.ip;
    return !firstIp.includes(":") && secondIp.includes(":") ? 1 : -1;
   });
- let newCandidates = [], foundation = 1, newCandidate = (candidate) => {
-  return {
-   candidate,
-   messageType: "iceCandidate",
-   sdpMLineIndex: "0",
-   sdpMid: "0"
-  };
- };
+ let newCandidates = [], foundation = 1, newCandidate = (candidate) => ({
+  candidate,
+  messageType: "iceCandidate",
+  sdpMLineIndex: "0",
+  sdpMid: "0"
+ });
  if (lst.forEach((item2) => {
   item2.foundation = foundation, item2.priority = foundation == 1 ? 2130706431 : 1, newCandidates.push(newCandidate(`a=candidate:${item2.foundation} 1 UDP ${item2.priority} ${item2.ip} ${item2.port} ${item2.the_rest}`)), ++foundation;
  }), options.consoleAddrs)
@@ -9273,11 +9257,11 @@ async function patchIceCandidates(request, consoleAddrs) {
 function interceptHttpRequests() {
  let BLOCKED_URLS = [];
  if (getGlobalPref("block.tracking")) clearAllLogs(), BLOCKED_URLS.push("https://arc.msn.com", "https://browser.events.data.microsoft.com", "https://dc.services.visualstudio.com", "https://2c06dea3f26c40c69b8456d319791fd0@o427368.ingest.sentry.io", "https://mscom.demdex.net");
- let blockFeatures2 = getGlobalPref("block.features");
- if (blockFeatures2.includes("chat")) BLOCKED_URLS.push("https://xblmessaging.xboxlive.com/network/xbox/users/me/inbox");
- if (blockFeatures2.includes("friends")) BLOCKED_URLS.push("https://peoplehub.xboxlive.com/users/me/people/social", "https://peoplehub.xboxlive.com/users/me/people/recommendations");
+ let blockFeatures = getGlobalPref("block.features");
+ if (blockFeatures.includes("chat")) BLOCKED_URLS.push("https://xblmessaging.xboxlive.com/network/xbox/users/me/inbox");
+ if (blockFeatures.includes("friends")) BLOCKED_URLS.push("https://peoplehub.xboxlive.com/users/me/people/social", "https://peoplehub.xboxlive.com/users/me/people/recommendations");
  if (blockAllNotifications()) BLOCKED_URLS.push("https://notificationinbox.xboxlive.com/");
- let xhrPrototype = XMLHttpRequest.prototype, nativeXhrOpen = xhrPrototype.open, nativeXhrSend = xhrPrototype.send;
+ let xhrPrototype = XMLHttpRequest.prototype, { open: nativeXhrOpen, send: nativeXhrSend } = xhrPrototype;
  xhrPrototype.open = function(method, url) {
   return this._url = url, nativeXhrOpen.apply(this, arguments);
  }, xhrPrototype.send = function(...arg) {
@@ -10142,9 +10126,9 @@ class GameTile {
    let $elm = e.element;
    if (($elm.className || "").includes("MruGameCard")) {
     let $ol = $elm.closest("ol");
-    if ($ol && !$ol.hasWaitTime) $ol.hasWaitTime = !0, $ol.querySelectorAll("button[class*=MruGameCard]").forEach(($elm2) => {
-      let productId = GameTile.findProductId($elm2);
-      productId && GameTile.showWaitTime($elm2, productId);
+    if ($ol && !$ol.hasWaitTime) $ol.hasWaitTime = !0, $ol.querySelectorAll("button[class*=MruGameCard]").forEach(($elm) => {
+      let productId = GameTile.findProductId($elm);
+      productId && GameTile.showWaitTime($elm, productId);
      });
    } else {
     let productId = GameTile.findProductId($elm);
@@ -10382,6 +10366,49 @@ function handleDeepLink() {
  });
  observer.observe(document.documentElement, { subtree: !0, childList: !0 });
 }
+function isPlayPreviewUrl(value) {
+ try {
+  return new URL(value, window.location.href).hostname === "play.xbox.com";
+ } catch {
+  return !1;
+ }
+}
+function blockPreviewNavigation() {
+ let assign = Location.prototype.assign, replace = Location.prototype.replace;
+ Location.prototype.assign = function(url) {
+  if (isPlayPreviewUrl(String(url))) {
+   console.warn("[Better xCloud] Blocked jump to play.xbox.com");
+   return;
+  }
+  return assign.call(this, url);
+ }, Location.prototype.replace = function(url) {
+  if (isPlayPreviewUrl(String(url))) {
+   console.warn("[Better xCloud] Blocked jump to play.xbox.com");
+   return;
+  }
+  return replace.call(this, url);
+ };
+ let open = window.open;
+ window.open = function(url, target, features) {
+  if (url && isPlayPreviewUrl(String(url))) return console.warn("[Better xCloud] Blocked jump to play.xbox.com"), null;
+  return open.call(window, url, target, features);
+ }, document.addEventListener("click", (event) => {
+  let target = event.target;
+  if (!(target instanceof Element)) return;
+  let link = target.closest("a");
+  if (!link || !isPlayPreviewUrl(link.href)) return;
+  event.preventDefault(), event.stopPropagation();
+ }, !0);
+}
+function leavePlayPreview() {
+ let host = window.location.hostname;
+ if (host === "play.xbox.com") {
+  if (!window.location.pathname.startsWith("/migration")) window.location.replace("https://play.xbox.com/migration/clear?=returnUrl=https://www.xbox.com/play");
+  throw Error("[Better xCloud] Leaving the play.xbox.com preview");
+ }
+ if (host === "www.xbox.com" || host === "xbox.com") blockPreviewNavigation();
+}
+leavePlayPreview();
 SettingsManager.getInstance();
 if (window.location.pathname.includes("/auth/msa")) {
  let nativePushState = window.history.pushState;
